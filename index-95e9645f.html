@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>متتبّع الديدلاينز</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f5c46'/%3E%3Cpath d='M9 17l5 5 9-11' fill='none' stroke='%23f7f3ea' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  /* ===== الألوان والخطوط ===== */
+  :root {
+    --paper: #f7f3ea;
+    --surface: #fffdf8;
+    --ink: #1a1813;
+    --muted: #6f6a5c;
+    --line: #e4ddcd;
+    --accent: #1f5c46;
+    --accent-soft: #e7f0eb;
+    --warn: #8a5514;
+    --warn-soft: #fbeed8;
+    --over: #9c3b2e;
+    --over-soft: #fae7e3;
+    --radius: 14px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #14130f;
+      --surface: #1c1b16;
+      --ink: #f2eee4;
+      --muted: #a49c8c;
+      --line: #2f2d26;
+      --accent: #7cc9a4;
+      --accent-soft: #1e2a24;
+      --warn: #e0b075;
+      --warn-soft: #2b2418;
+      --over: #e79a8c;
+      --over-soft: #2c1d1a;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Noto Sans Arabic", "SF Arabic", "Geeza Pro", "Segoe UI", Tahoma, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: clamp(24px, 6vw, 64px) clamp(16px, 4vw, 32px) 56px;
+  }
+
+  /* ===== الهيدر ===== */
+  .head { margin-bottom: clamp(24px, 5vw, 40px); }
+
+  h1 {
+    margin: 0 0 8px;
+    font-size: clamp(1.7rem, 5.5vw, 2.4rem);
+    line-height: 1.25;
+    font-weight: 700;
+  }
+
+  .sub {
+    margin: 0;
+    color: var(--muted);
+    font-size: clamp(0.95rem, 2.6vw, 1.05rem);
+    max-width: 34ch;
+  }
+
+  /* ===== ملخص الحاجات الجاية ===== */
+  .summary { margin-bottom: clamp(24px, 5vw, 32px); }
+  .summary:empty { display: none; }
+
+  .summary-inner {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .summary-num {
+    font-size: clamp(2rem, 7vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .summary-label { color: var(--muted); font-size: 0.95rem; }
+
+  .summary-line {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .summary-line strong { color: var(--ink); font-weight: 600; }
+
+  /* ===== الكروت ===== */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: clamp(16px, 4vw, 24px);
+  }
+
+  .card h2, .list-head h2 {
+    margin: 0 0 16px;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+
+  .card.is-editing { border-color: var(--accent); }
+
+  /* ===== الفورم ===== */
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+
+  .field-row { display: flex; gap: 12px; }
+  .field-row .field { flex: 1; min-width: 0; }
+
+  label { font-size: 0.85rem; color: var(--muted); }
+
+  input[type="text"], input[type="date"], select {
+    width: 100%;
+    padding: 11px 12px;
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  select {
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+                      linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(0% + 14px) 50%, calc(0% + 19px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    padding-left: 34px;
+  }
+
+  input:focus, select:focus, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .error {
+    margin: 0 0 12px;
+    color: var(--over);
+    font-size: 0.9rem;
+  }
+
+  .form-actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--paper);
+    padding: 11px 22px;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .btn-primary { color: #10201a; }
+  }
+
+  .btn-primary:hover { filter: brightness(1.08); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border-color: var(--line);
+    padding: 11px 18px;
+    font-size: 0.95rem;
+  }
+
+  .btn-ghost:hover { color: var(--ink); border-color: var(--muted); }
+
+  /* ===== القائمة ===== */
+  .list-section { margin-top: clamp(28px, 6vw, 40px); }
+
+  .list-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 4px;
+  }
+
+  .list-head h2 { margin: 0; }
+  .list-head .count { color: var(--muted); font-size: 0.85rem; }
+
+  ul.list { list-style: none; margin: 0; padding: 0; }
+
+  .item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 14px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+    border-inline-start: 3px solid transparent;
+    padding-inline-start: 14px;
+  }
+
+  .item.is-urgent { border-inline-start-color: var(--warn); }
+  .item.is-overdue { border-inline-start-color: var(--over); }
+  .item.is-editing { background: var(--accent-soft); border-radius: 10px; }
+
+  .item-main { min-width: 0; }
+
+  .item-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+  .item-subject {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .badge {
+    font-size: 0.72rem;
+    line-height: 1.6;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .item-meta {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .item-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .chip {
+    font-size: 0.78rem;
+    line-height: 1.7;
+    padding: 2px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .is-urgent .chip { background: var(--warn-soft); color: var(--warn); }
+  .is-overdue .chip { background: var(--over-soft); color: var(--over); }
+  .is-overdue .item-subject { color: var(--muted); }
+
+  .item-actions { display: flex; gap: 4px; }
+
+  .btn-mini {
+    background: transparent;
+    border: 0;
+    padding: 3px 8px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .btn-mini:hover { color: var(--ink); text-decoration: underline; }
+  .btn-mini.danger:hover { color: var(--over); }
+
+  /* ===== الحالة الفاضية ===== */
+  .empty {
+    margin: 20px 0 0;
+    padding: 28px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.92rem;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    line-height: 1.9;
+  }
+
+  .empty strong { display: block; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
+
+  footer {
+    margin-top: 48px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  /* على الموبايل: الكارت بيستد بدل ما يتقسم عمودين */
+  @media (max-width: 560px) {
+    .item { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
+    .item-side { flex-direction: row; align-items: center; gap: 6px; }
+  }
+
+  @media (max-width: 480px) {
+    .field-row { flex-direction: column; gap: 0; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="head">
+    <h1>متتبّع الديدلاينز</h1>
+    <p class="sub">كل امتحان وواجب ومشروع في مكان واحد، مرتّب بالأقرب.</p>
+  </header>
+
+  <!-- الملخص اللي بيتحسب من البيانات -->
+  <section class="summary" id="summary" aria-live="polite"></section>
+
+  <!-- الفورم: بيستخدم للإضافة وللتعديل -->
+  <section class="card" id="form-card">
+    <h2 id="form-title">ضيف حاجة جديدة</h2>
+    <form id="item-form" novalidate>
+      <div class="field">
+        <label for="subject">المادة</label>
+        <input id="subject" type="text" maxlength="60" autocomplete="off" placeholder="مثال: رياضيات">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="type">النوع</label>
+          <select id="type">
+            <option value="امتحان">امتحان</option>
+            <option value="واجب">واجب</option>
+            <option value="مشروع">مشروع</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="due">التاريخ</label>
+          <input id="due" type="date">
+        </div>
+      </div>
+      <p class="error" id="form-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="submit" class="btn-primary" id="submit-btn">ضيف</button>
+        <button type="button" class="btn-ghost" id="cancel-btn" hidden>إلغاء</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- القائمة -->
+  <section class="list-section">
+    <div class="list-head">
+      <h2>اللي جاي</h2>
+      <span class="count" id="list-count"></span>
+    </div>
+    <ul class="list" id="list"></ul>
+    <p class="empty" id="empty" hidden>
+      <strong>لسه مفيش حاجات متسجلة.</strong>
+      ابدأ من الفورم اللي فوق: اكتب اسم المادة، اختار النوع، وحط التاريخ.
+    </p>
+  </section>
+
+  <footer>
+    كل حاجة بتتحفظ على جهازك إنت بس، ومش بتتبعت لأي مكان.
+  </footer>
+
+</main>
+
+<script>
+/* ============================================================
+   متتبّع الديدلاينز
+   كل الكود في ملف واحد: HTML + CSS + JavaScript.
+   البيانات بتتحفظ في localStorage، وهو مخزن جوه المتصفح.
+   ============================================================ */
+
+// المفتاح اللي بنحفظ بيه البيانات في المتصفح
+const STORAGE_KEY = 'study-tracker.v1';
+
+// حالة الصفحة: الحاجات نفسها + الحاجة اللي بنعدّلها دلوقتي (لو فيه)
+const state = {
+  items: loadItems(),
+  editingId: null,
+};
+
+// عناصر الصفحة اللي بنستخدمها كتير
+const form = document.getElementById('item-form');
+const formCard = document.getElementById('form-card');
+const formTitle = document.getElementById('form-title');
+const subjectInput = document.getElementById('subject');
+const typeInput = document.getElementById('type');
+const dueInput = document.getElementById('due');
+const errorBox = document.getElementById('form-error');
+const submitBtn = document.getElementById('submit-btn');
+const cancelBtn = document.getElementById('cancel-btn');
+const summaryBox = document.getElementById('summary');
+const listBox = document.getElementById('list');
+const listCount = document.getElementById('list-count');
+const emptyBox = document.getElementById('empty');
+
+
+/* ===== التخزين ===== */
+
+// بترجع الحاجات المحفوظة على الجهاز، ولو مفيش حاجة أو البيانات باظت بترجع مصفوفة فاضية
+function loadItems() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    const items = saved ? JSON.parse(saved) : [];
+    return Array.isArray(items) ? items : [];
+  } catch (error) {
+    console.warn('مش قادر أقرا البيانات المحفوظة:', error);
+    return [];
+  }
+}
+
+// بتحفظ كل الحاجات على الجهاز، وبتتنادى بعد أي إضافة أو تعديل أو حذف
+function saveItems() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+}
+
+
+/* ===== أدوات صغيرة ===== */
+
+// بتعمل رقم تعريفي فريد لكل حاجة، عشان نعرف نعدّلها أو نحذفها بعدين
+function createId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+// بتحوّل نص التاريخ (زي 2026-12-17) لتاريخ حقيقي، من غير مشاكل فرق التوقيت
+function parseDate(text) {
+  const parts = text.split('-').map(Number);
+  return new Date(parts[0], parts[1] - 1, parts[2]);
+}
+
+// بترجع عدد الأيام الباقية للتاريخ، ولو التاريخ فات بترجع رقم سالب
+function daysLeft(due) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0); // بنقارن الأيام بس، من غير الساعة
+  const oneDay = 24 * 60 * 60 * 1000;
+  return Math.round((parseDate(due) - today) / oneDay);
+}
+
+// بتكتب التاريخ بالعربي، زي: الخميس، 17 ديسمبر
+function formatDate(due) {
+  const date = parseDate(due);
+  const options = { weekday: 'long', day: 'numeric', month: 'long' };
+  // بنضيف السنة بس لو التاريخ في سنة تانية
+  if (date.getFullYear() !== new Date().getFullYear()) options.year = 'numeric';
+  return new Intl.DateTimeFormat('ar-EG-u-nu-latn', options).format(date);
+}
+
+// بتكتب كلام مفهوم عن الأيام الباقية: النهاردة، بكرة، باقي 3 أيام، فات يومين
+function describeDays(days) {
+  if (days < 0) {
+    const past = Math.abs(days);
+    if (past === 1) return 'فات يوم';
+    if (past === 2) return 'فات يومين';
+    return past <= 10 ? 'فات ' + past + ' أيام' : 'فات ' + past + ' يوم';
+  }
+  if (days === 0) return 'النهاردة';
+  if (days === 1) return 'بكرة';
+  if (days === 2) return 'بعد بكرة';
+  if (days <= 10) return 'باقي ' + days + ' أيام';
+  return 'باقي ' + days + ' يوم';
+}
+
+// بتكتب عدد + الكلمة بصيغة الجمع الصح: حاجة، حاجتين، 5 حاجات، 15 حاجة
+function countPhrase(count) {
+  if (count === 1) return 'حاجة';
+  if (count === 2) return 'حاجتين';
+  if (count <= 10) return count + ' حاجات';
+  return count + ' حاجة';
+}
+
+// الكلمة اللي بتتكتب جنب الرقم الكبير في الملخص
+function upcomingLabel(count) {
+  if (count === 2) return 'حاجتين جايين';
+  if (count >= 3 && count <= 10) return 'حاجات جاية';
+  return 'حاجة جاية';
+}
+
+// بتحدد شكل الحاجة حسب قرب الميعاد: فايتة، قريبة (3 أيام أو أقل)، أو لسه
+function urgencyClass(days) {
+  if (days < 0) return 'is-overdue';
+  if (days <= 3) return 'is-urgent';
+  return 'is-later';
+}
+
+// بترتّب الحاجات بالأقرب الأول (التاريخ مكتوب بصيغة بتترتب نصّياً صح)
+function sortByDate(items) {
+  return items.slice().sort(function (a, b) {
+    return a.due.localeCompare(b.due);
+  });
+}
+
+
+/* ===== الإضافة والتعديل والحذف ===== */
+
+// بتضيف حاجة جديدة للقائمة
+function addItem(subject, type, due) {
+  state.items.push({ id: createId(), subject: subject, type: type, due: due });
+  saveItems();
+}
+
+// بتعدّل حاجة موجودة بنفس الرقم التعريفي
+function updateItem(id, subject, type, due) {
+  state.items = state.items.map(function (item) {
+    if (item.id !== id) return item;
+    return { id: id, subject: subject, type: type, due: due };
+  });
+  saveItems();
+}
+
+// بتحذف حاجة من القائمة
+function deleteItem(id) {
+  state.items = state.items.filter(function (item) {
+    return item.id !== id;
+  });
+  saveItems();
+}
+
+// بتحضّر الفورم للتعديل: بتملاه ببيانات الحاجة وتغيّر الزرار
+function startEdit(id) {
+  const item = state.items.find(function (entry) { return entry.id === id; });
+  if (!item) return;
+
+  state.editingId = id;
+  subjectInput.value = item.subject;
+  typeInput.value = item.type;
+  dueInput.value = item.due;
+  render();
+
+  formCard.classList.add('is-editing');
+  formTitle.textContent = 'بتعدّل: ' + item.subject;
+  submitBtn.textContent = 'احفظ التعديل';
+  cancelBtn.hidden = false;
+  formCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  subjectInput.focus();
+}
+
+// بترجّع الفورم لوضعه الطبيعي (إضافة جديدة)
+function resetForm() {
+  state.editingId = null;
+  form.reset();
+  hideError();
+  formCard.classList.remove('is-editing');
+  formTitle.textContent = 'ضيف حاجة جديدة';
+  submitBtn.textContent = 'ضيف';
+  cancelBtn.hidden = true;
+  render();
+}
+
+// بتبيّن رسالة خطأ تحت الفورم
+function showError(message) {
+  errorBox.textContent = message;
+  errorBox.hidden = false;
+}
+
+// بتخفي رسالة الخطأ
+function hideError() {
+  errorBox.hidden = true;
+  errorBox.textContent = '';
+}
+
+
+/* ===== الرسم على الشاشة ===== */
+
+// بترسم الصفحة كلها من جديد (الملخص + القائمة)
+function render() {
+  renderSummary();
+  renderList();
+}
+
+// بترسم السطر اللي فوق: عدد الحاجات الجاية وأقربها
+function renderSummary() {
+  summaryBox.textContent = '';
+  if (state.items.length === 0) return;
+
+  const sorted = sortByDate(state.items);
+  const upcoming = sorted.filter(function (item) { return daysLeft(item.due) >= 0; });
+  const overdueCount = state.items.length - upcoming.length;
+
+  // الرقم الكبير والكلمة اللي جنبه
+  if (upcoming.length > 0) {
+    const row = document.createElement('div');
+    row.className = 'summary-inner';
+
+    const number = document.createElement('span');
+    number.className = 'summary-num';
+    number.textContent = String(upcoming.length);
+
+    const label = document.createElement('span');
+    label.className = 'summary-label';
+    label.textContent = upcomingLabel(upcoming.length);
+
+    row.append(number, label);
+    summaryBox.append(row);
+  }
+
+  // سطر صغير: أقرب حاجة إيه، وكام حاجة فات معادها
+  const line = document.createElement('p');
+  line.className = 'summary-line';
+
+  if (upcoming.length > 0) {
+    const next = upcoming[0];
+    const name = document.createElement('strong');
+    name.textContent = next.subject;
+    line.append('أقرب حاجة: ', name, '، ' + describeDays(daysLeft(next.due)) + '.');
+  } else {
+    line.append('مفيش حاجة جاية.');
+  }
+
+  if (overdueCount > 0) {
+    line.append(' وفات معاد ' + countPhrase(overdueCount) + '.');
+  }
+
+  summaryBox.append(line);
+}
+
+// بترسم كارت لكل حاجة، مرتّبة بالأقرب
+function renderList() {
+  listBox.textContent = '';
+  const sorted = sortByDate(state.items);
+  emptyBox.hidden = sorted.length > 0;
+  listCount.textContent = sorted.length === 0 ? '' : sorted.length + ' في القائمة';
+
+  sorted.forEach(function (item) {
+    const days = daysLeft(item.due);
+
+    const row = document.createElement('li');
+    row.className = 'item ' + urgencyClass(days);
+    if (item.id === state.editingId) row.classList.add('is-editing');
+
+    // الناحية اليمين: المادة والنوع والتاريخ
+    const main = document.createElement('div');
+    main.className = 'item-main';
+
+    const top = document.createElement('div');
+    top.className = 'item-top';
+
+    const subject = document.createElement('h3');
+    subject.className = 'item-subject';
+    subject.textContent = item.subject;
+
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = item.type;
+
+    top.append(subject, badge);
+
+    const meta = document.createElement('p');
+    meta.className = 'item-meta';
+    meta.textContent = formatDate(item.due);
+
+    main.append(top, meta);
+
+    // الناحية الشمال: الأيام الباقية والأزرار
+    const side = document.createElement('div');
+    side.className = 'item-side';
+
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.textContent = describeDays(days);
+
+    const actions = document.createElement('div');
+    actions.className = 'item-actions';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn-mini';
+    editBtn.textContent = item.id === state.editingId ? 'بتعدّل دلوقتي' : 'تعديل';
+    editBtn.addEventListener('click', function () { startEdit(item.id); });
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
+    deleteBtn.className = 'btn-mini danger';
+    deleteBtn.textContent = 'حذف';
+    deleteBtn.addEventListener('click', function () { askDelete(item); });
+
+    actions.append(editBtn, deleteBtn);
+    side.append(chip, actions);
+    row.append(main, side);
+    listBox.append(row);
+  });
+}
+
+// بتسأل قبل الحذف، وبتحذف لو وافق
+function askDelete(item) {
+  const ok = window.confirm('تحذف «' + item.subject + '»؟');
+  if (!ok) return;
+
+  // لو بنعدّل نفس الحاجة، نرجّع الفورم لوضعه الطبيعي
+  if (state.editingId === item.id) {
+    resetForm();
+  }
+  deleteItem(item.id);
+  render();
+}
+
+
+/* ===== الأحداث ===== */
+
+// لما الفورم يتبعت: بنتحقق من البيانات، وبعدين نضيف أو نعدّل
+form.addEventListener('submit', function (event) {
+  event.preventDefault(); // بنمنع الصفحة إنها تعمل ريفريش
+
+  const subject = subjectInput.value.trim();
+  const type = typeInput.value;
+  const due = dueInput.value;
+
+  if (subject === '') {
+    showError('اكتب اسم المادة الأول.');
+    subjectInput.focus();
+    return;
+  }
+  if (due === '') {
+    showError('اختار تاريخ الامتحان أو الواجب.');
+    dueInput.focus();
+    return;
+  }
+
+  hideError();
+
+  if (state.editingId) {
+    updateItem(state.editingId, subject, type, due);
+    resetForm();
+  } else {
+    addItem(subject, type, due);
+    form.reset();
+    render();
+    subjectInput.focus();
+  }
+});
+
+// زرار الإلغاء في وضع التعديل
+cancelBtn.addEventListener('click', resetForm);
+
+// أول ما الصفحة تفتح: بنرسم اللي محفوظ
+render();
+</script>
+</body>
+</html>
